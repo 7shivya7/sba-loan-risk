@@ -17,8 +17,7 @@ decode <- function(x, codes) {
   coalesce(unname(codes[x]), "unknown")
 }
 
-#' Clean the raw loans.
-#' Returns a list: `loans` (one row per usable loan) and `excluded` (a count by reason).
+#' Returns `loans` (one row per usable loan) and `excluded` (a count by reason).
 clean_loans <- function(raw) {
   flagged <- raw |>
     mutate(
@@ -39,6 +38,7 @@ clean_loans <- function(raw) {
       guarantee   = parse_number(SBA_Appv) / approved,
       size        = cut(approved, SIZE_BREAKS, labels = SIZE_LABELS),
       term        = as.integer(Term),
+      odd_term    = term %% 12 != 0,   # not a whole number of years
       employees   = as.integer(NoEmp),
       sector      = decode(str_sub(NAICS, 1, 2), SECTORS),
       business    = decode(NewExist, c("1" = "existing", "2" = "new")),
@@ -47,5 +47,9 @@ clean_loans <- function(raw) {
       franchise   = !FranchiseCode %in% c("0", "1")
     )
 
-  list(loans = loans, excluded = flagged |> filter(!is.na(reason)) |> count(reason, name = "loans"))
+  excluded <- flagged |>
+    filter(!is.na(reason)) |>
+    count(reason, name = "loans", sort = TRUE)
+
+  list(loans = loans, excluded = excluded)
 }

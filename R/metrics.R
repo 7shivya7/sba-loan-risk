@@ -1,15 +1,14 @@
-#' Failure rate and dollars written off for any grouping.
-#' e.g. failure_summary(loans, size, year)
+#' Failure rate and dollars lost for any grouping, e.g. failure_summary(loans, size, year)
 failure_summary <- function(loans, ...) {
   loans |>
     group_by(...) |>
     summarise(
-      loans       = n(),
-      failures    = sum(failed),
-      rate        = failures / loans,
-      paid_out    = sum(paid_out),
-      written_off = sum(written_off),
-      .groups     = "drop"
+      loans        = n(),
+      failures     = sum(failed),
+      rate         = failures / loans,
+      written_off  = sum(written_off),
+      lost_per_100 = 100 * written_off / sum(paid_out),
+      .groups      = "drop"
     )
 }
 
@@ -48,8 +47,8 @@ term_band <- function(term, standard = STANDARD_TERMS) {
 #' Area under the ROC curve: the chance that a random failed loan scores higher
 #' than a random repaid one. 0.5 is guessing, 1 is perfect.
 auc <- function(score, failed) {
-  ranks      <- rank(score)
-  n_failed   <- as.numeric(sum(failed))
-  n_repaid   <- sum(!failed)
+  ranks    <- rank(score)
+  n_failed <- as.numeric(sum(failed))
+  n_repaid <- sum(!failed)
   (sum(ranks[failed]) - n_failed * (n_failed + 1) / 2) / (n_failed * n_repaid)
 }

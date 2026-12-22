@@ -1,4 +1,4 @@
-# Interactive charts for the dashboard. Each takes a summary table and returns a plotly chart.
+# The dashboard's charts. Each function takes a summary table and returns a plotly chart.
 
 GREEN <- "#007a4d"
 PINK  <- "#e5407a"
@@ -6,13 +6,6 @@ INK   <- "#04140d"
 MUTED <- "#52615a"
 GRID  <- "#e3e8e5"
 HEAT  <- list(list(0, "#ffeef3"), list(0.5, "#e5407a"), list(1, "#5e0a2c"))
-
-percent <- scales::label_percent(accuracy = 1)
-dollars <- scales::label_dollar(accuracy = 0.1, scale_cut = c(" million" = 1e6, " billion" = 1e9))
-commas   <- scales::label_comma()
-
-#' Percentages for bar labels, without rounding a small rate down to zero.
-percent_label <- function(x) if_else(x > 0 & x < 0.01, "<1%", percent(x))
 
 #' Shared look: no toolbar, no zoom, quiet grid.
 style_chart <- function(chart, height, x = list(), y = list(), margin = list(), ...) {
@@ -36,9 +29,15 @@ note <- function(x, y, text, ...) {
   modifyList(list(x = x, y = y, text = text, showarrow = FALSE, font = list(color = INK)), list(...))
 }
 
+#' Bars with their value written at the end.
+add_labeled_bars <- function(chart, color, text, ...) {
+  add_bars(chart, marker = list(color = color, cornerradius = 4), text = text,
+           textposition = "outside", cliponaxis = FALSE, ...)
+}
+
 chart_years <- function(by_year) {
-  peak  <- slice_max(by_year, rate, n = 1)
-  ends  <- filter(by_year, year %in% range(year))
+  peak <- slice_max(by_year, rate, n = 1)
+  ends <- filter(by_year, year %in% range(year))
   plot_ly(by_year, x = ~year, y = ~rate) |>
     add_lines(line = list(color = INK, width = 3), fill = "tozeroy", fillcolor = "rgba(4,20,13,.12)",
               hovertemplate = ~paste0("<b>", year, "</b><br>", percent(rate), " of ", commas(loans),
@@ -58,10 +57,9 @@ chart_terms <- function(by_term) {
   by_term |>
     mutate(color = if_else(term_band %in% STANDARD_TERMS, GREEN, PINK)) |>
     plot_ly(x = ~term_band, y = ~rate) |>
-    add_bars(marker = list(color = ~color, cornerradius = 4), text = ~percent_label(rate),
-             textposition = "outside", cliponaxis = FALSE,
-             hovertemplate = ~paste0("<b>", term_band, " months</b><br>", commas(failures), " of ",
-                                     commas(loans), " loans failed<extra></extra>")) |>
+    add_labeled_bars(~color, ~if_else(rate < 0.01, "<1%", percent(rate)),
+                     hovertemplate = ~paste0("<b>", term_band, " months</b><br>", commas(failures), " of ",
+                                             commas(loans), " loans failed<extra></extra>")) |>
     style_chart(290, x = list(type = "category", showgrid = FALSE), y = list(visible = FALSE, range = c(0, 0.76)),
                 bargap = 0.3)
 }
@@ -101,8 +99,8 @@ TILE_ROWS <- c(
   "HI....TX........FL...."
 )
 
-tile_positions <- function(rows = TILE_ROWS) {
-  imap(rows, \(row, i) tibble(
+tile_positions <- function() {
+  imap(TILE_ROWS, \(row, i) tibble(
     state = str_sub(row, seq(1, str_length(row), 2), seq(2, str_length(row), 2)),
     col = seq_along(state), row = i
   )) |>
@@ -115,10 +113,9 @@ chart_review <- function(review) {
   review |>
     mutate(strategy = fct_reorder(strategy, dollar_share)) |>
     plot_ly(x = ~dollar_share, y = ~strategy) |>
-    add_bars(marker = list(color = GREEN, cornerradius = 4), text = ~percent(dollar_share),
-             textposition = "outside", cliponaxis = FALSE, textfont = list(size = 17),
-             hovertemplate = ~paste0("<b>", strategy, "</b><br>", percent(dollar_share), " of dollars lost, ",
-                                     percent(failure_share), " of failures<extra></extra>")) |>
+    add_labeled_bars(GREEN, ~percent(dollar_share), textfont = list(size = 17),
+                     hovertemplate = ~paste0("<b>", strategy, "</b><br>", percent(dollar_share), " of dollars lost, ",
+                                             percent(failure_share), " of failures<extra></extra>")) |>
     style_chart(270, x = list(visible = FALSE, range = c(0, 0.72)), y = list(showgrid = FALSE, ticksuffix = "  "),
                 bargap = 0.35)
 }
@@ -126,10 +123,8 @@ chart_review <- function(review) {
 chart_risk_groups <- function(groups) {
   names <- c("Safest<br>fifth", "2", "3", "4", "Riskiest<br>fifth")
   plot_ly(groups, x = names) |>
-    add_bars(y = ~actual, marker = list(color = PINK, cornerradius = 4), text = ~percent(actual),
-             textposition = "outside", cliponaxis = FALSE, hovertemplate = "%{y:.0%} actually failed<extra></extra>") |>
-    add_bars(y = ~expected, marker = list(color = GREEN, cornerradius = 4), text = ~percent(expected),
-             textposition = "outside", cliponaxis = FALSE, hovertemplate = "Model expected %{y:.0%}<extra></extra>") |>
+    add_labeled_bars(PINK, ~percent(actual), y = ~actual, hovertemplate = "%{y:.0%} actually failed<extra></extra>") |>
+    add_labeled_bars(GREEN, ~percent(expected), y = ~expected, hovertemplate = "Model expected %{y:.0%}<extra></extra>") |>
     style_chart(310, x = list(categoryorder = "array", categoryarray = names, showgrid = FALSE),
                 y = list(visible = FALSE, range = c(0, 0.54)), barmode = "group", bargap = 0.3, bargroupgap = 0.06)
 }

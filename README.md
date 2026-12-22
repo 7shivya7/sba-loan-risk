@@ -8,6 +8,8 @@ An interactive dashboard in R on 848,000 loans backed by the U.S. Small Business
 
 **To open it,** download [`output/dashboard.html`](output/dashboard.html) and open it in a browser. You can filter the loans by year, size, industry and state, and try the model on a loan of your own.
 
+**Anyone can rebuild it.** The code and the data are both in this repository, so nothing depends on me or my computer. The loan records come from a U.S. government agency and are already public. There's no sign-up, request or approval to get them. If you use or refer to this code, please [credit and cite me](#credit-and-citation).
+
 ## What I found
 
 - **Small loans fail more often, but large loans lose more money.** Loans over $350K are 16% of loans and 42% of the $11.2 billion written off. For each $100 paid out, small loans (up to $50K) still lose more: $15.47 against $5.13.
@@ -42,7 +44,7 @@ data/sba_loans.csv.gz
                └─ assets/            styles, plus JavaScript for the filters and the model form
 ```
 
-`R/config.R` holds the choices that shape the results, such as the years I study and the loan size bands.
+`R/config.R` holds the choices that shape the results, such as the years I study and the loan size bands. `R/format.R` decides how numbers are written.
 
 A few decisions worth knowing about:
 
@@ -53,16 +55,20 @@ A few decisions worth knowing about:
 
 ## Run it
 
-You need R 4.2 or newer and pandoc (it comes with RStudio).
+You need R 4.2 or newer and pandoc (it comes with RStudio). Download or clone this repository, open R in its folder and install the packages:
 
 ```r
 install.packages(c("tidyverse", "scales", "ranger", "plotly", "rmarkdown", "knitr", "jsonlite", "base64enc", "testthat"))
 ```
 
+Then, from a terminal in the same folder:
+
 ```
-Rscript run.R              # rebuilds the dashboard, under a minute
+Rscript run.R              # rebuilds the dashboard, about a minute
 Rscript tests/testthat.R   # runs the tests
 ```
+
+It has been rebuilt on two setups: R 4.3 with the versions listed above, and R 4.6 with the newest packages, starting from a fresh download. Every number in the table below came out the same except one. The random forest's AUC was 0.64 on the first and 0.65 on the second, most likely because the newer version of ranger draws its random samples differently.
 
 ## Check the results
 
@@ -110,5 +116,13 @@ The data was published with Li, Mickel and Taylor, "Should This Loan be Approved
 
 - **The results: no, not for real decisions.** They describe SBA-backed loans approved from 1990 to 2010 that had already finished. They don't carry over to today's loans, other lenders or loans that were turned down, and the risk form isn't lending advice.
 - **The data: check first.** The article is open access under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), so credit its authors. I couldn't confirm a separate license for the data file, so check with the source before you republish it.
-- **The code: ask first.** You're welcome to read it and run it to check my work. I haven't added an open source license.
+- **The code: yes, with credit.** See below.
 - **The font:** [Schibsted Grotesk](https://fonts.google.com/specimen/Schibsted+Grotesk) is under the SIL Open Font License.
+
+## Credit and citation
+
+If you use this code, build on it or refer to it, please credit me and link back to this repository. You can copy this:
+
+> shivya (2026). *Small business loan risk* [R code and dashboard]. GitHub. https://github.com/7shivya7/sba-loan-risk
+
+GitHub's "Cite this repository" button gives the same details. This covers my code and dashboard. The loan data isn't mine, so credit its authors as described under [Data source](#data-source).

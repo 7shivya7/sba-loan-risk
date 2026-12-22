@@ -13,15 +13,14 @@ analyze_loans <- function(cleaned) {
     by_term      = loans |>
       filter(between(term, min(STANDARD_TERMS), max(STANDARD_TERMS))) |>
       failure_summary(term_band = term_band(term)),
-    large_loans  = failure_summary(loans, large = approved > LARGE_LOAN) |> add_shares(),
-    small_loans  = failure_summary(loans, small = approved <= 50e3) |> add_shares(),
-    odd_terms    = loans |> group_by(failed) |> summarise(share = mean(term %% 12 != 0)),
+    large_loans  = failure_summary(loans, large = approved > LARGE_LOAN) |> add_shares() |> filter(large),
+    small_loans  = failure_summary(loans, small = approved <= SMALL_LOAN) |> add_shares() |> filter(small),
+    odd_terms    = c(failed = mean(loans$odd_term[loans$failed]), repaid = mean(loans$odd_term[!loans$failed])),
     paid_with_loss = sum(!loans$failed & loans$written_off > 0),
     rate_if_those_failed = mean(loans$failed | loans$written_off > 0),
     auc          = models$auc,
     coefficients = models$coefficients,
-    train_loans  = models$train_loans,
-    test_overall = models$test |> summarise(loans = n(), expected = mean(risk), actual = mean(failed)),
+    test_overall = summarise(models$test, expected = mean(risk), actual = mean(failed)),
     risk_groups  = risk_groups(models$test),
     review       = review_strategies(models$test),
     test_written_off = sum(models$test$written_off)

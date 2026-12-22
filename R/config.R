@@ -15,7 +15,8 @@ REVIEW_SHARE <- 0.2   # how many loans a lender has time to look at closely
 
 SIZE_BREAKS <- c(0, 25e3, 50e3, 100e3, 350e3, 1e6, Inf)
 SIZE_LABELS <- c("Up to $25K", "$25K-$50K", "$50K-$100K", "$100K-$350K", "$350K-$1M", "Over $1M")
-LARGE_LOAN  <- 350e3
+SMALL_LOAN  <- 50e3    # up to this
+LARGE_LOAN  <- 350e3   # over this
 
 STANDARD_TERMS <- c(36, 60, 84, 120)   # months
 

@@ -9,8 +9,11 @@
   const chosen = { period: null, size: null, sector: null, state: null };   // position in labels, or null for all
 
   const percent = x => (x > 0 && x < 0.01 ? "<1%" : Math.round(x * 100) + "%");
-  const dollars = x =>
-    x < 500 ? "$0" : x >= 1e9 ? "$" + (x / 1e9).toFixed(1) + "B" : x >= 1e6 ? "$" + (x / 1e6).toFixed(1) + "M" : "$" + Math.round(x / 1e3) + "K";
+  const dollars = x => {
+    if (x >= 1e9) return "$" + (x / 1e9).toFixed(1) + "B";
+    if (x >= 1e6) return "$" + (x / 1e6).toFixed(1) + "M";
+    return x < 500 ? "$0" : "$" + Math.round(x / 1e3) + "K";
+  };
 
   // Add up the loans that match the filters, split by one dimension.
   // That dimension's own filter is skipped, so its chart still shows the other choices.
@@ -81,17 +84,21 @@
     select.addEventListener("change", () => choose(dimension, select.value === "" ? null : Number(select.value)));
   }
 
+  function describe(loans, rate) {
+    if (loans === 0) return "no loans match";
+    if (DIMENSIONS.every(d => chosen[d] === null)) return "of loans failed";
+    if (loans < MIN_LOANS) return "failed, but there are too few loans to read much into it";
+    const gap = Math.round(rate * 100) - Math.round(overallRate * 100);
+    if (gap === 0) return "failed, the same as all loans";
+    const points = Math.abs(gap) === 1 ? "1 point" : `${Math.abs(gap)} points`;
+    return `failed, ${points} ${gap > 0 ? "above" : "below"} all loans`;
+  }
+
   function drawHeadline() {
     const { loans, failures, lost } = totals(null)[0];
     const rate = failures / loans;
-    const gap = Math.round(rate * 100) - Math.round(overallRate * 100);
-    const filtered = DIMENSIONS.some(d => chosen[d] !== null);
     el("x-rate").textContent = loans ? percent(rate) : "None";
-    el("x-compare").textContent = !loans ? "no loans match" :
-      !filtered ? "of loans failed" :
-      loans < MIN_LOANS ? "failed, but there are too few loans to read much into it" :
-      gap === 0 ? "failed, the same as all loans" :
-      `failed, ${Math.abs(gap)} ${Math.abs(gap) === 1 ? "point" : "points"} ${gap > 0 ? "above" : "below"} all loans`;
+    el("x-compare").textContent = describe(loans, rate);
     el("x-loans").textContent = loans.toLocaleString("en-US");
     el("x-dollars").textContent = dollars(lost);
     el("x-average").textContent = failures ? dollars(lost / failures) : "None";

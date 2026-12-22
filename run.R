@@ -4,6 +4,7 @@
 needed  <- c("tidyverse", "scales", "ranger", "plotly", "rmarkdown", "knitr", "jsonlite", "base64enc")
 missing <- setdiff(needed, rownames(installed.packages()))
 if (length(missing)) stop("Install these packages first: ", toString(missing))
+if (!rmarkdown::pandoc_available()) stop("Install pandoc first (it comes with RStudio): https://pandoc.org/installing.html")
 
 source("R/load.R")
 if (!l10n_info()[["UTF-8"]]) invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
