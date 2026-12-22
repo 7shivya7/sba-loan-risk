@@ -123,6 +123,6 @@ The data was published with Li, Mickel and Taylor, "Should This Loan be Approved
 
 If you use this code, build on it or refer to it, please credit me and link back to this repository. You can copy this:
 
-> shivya (2026). *Small business loan risk* [R code and dashboard]. GitHub. https://github.com/7shivya7/sba-loan-risk
+> Kalra, Shivya (2026). *Small business loan risk* [R code and dashboard]. GitHub. https://github.com/7shivya7/sba-loan-risk
 
 GitHub's "Cite this repository" button gives the same details. This covers my code and dashboard. The loan data isn't mine, so credit its authors as described under [Data source](#data-source).

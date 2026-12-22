@@ -3,7 +3,8 @@ message: If you use or refer to this code, please credit and cite it as below.
 title: Small business loan risk
 type: software
 authors:
-  - given-names: shivya
+  - family-names: Kalra
+    given-names: Shivya
     alias: 7shivya7
 repository-code: https://github.com/7shivya7/sba-loan-risk
 date-released: "2026-12-22"
