@@ -1,0 +1,26 @@
+<section class="explorer" id="explorer">
+<div class="explorer-head">
+<h2>Explore the loans</h2>
+<p>Pick filters, or click any state or bar. Everything updates together.</p>
+<div class="presets"><button type="button" data-preset='{"state":"FL","period":"2006-2008"}'>Florida in the crash</button><button type="button" data-preset='{"sector":"Health care","period":"2006-2008"}'>Health care in the crash</button><button type="button" data-preset='{"size":"Up to $25K","period":"1990-2000"}'>Tiny loans before 2001</button></div>
+</div>
+<div class="filters">
+<label>Approved <select id="f-period"></select></label>
+<label>Loan size <select id="f-size"></select></label>
+<label>Industry <select id="f-sector"></select></label>
+<label>State <select id="f-state"></select></label>
+<button type="button" id="reset">Clear filters</button>
+</div>
+<div class="figures" aria-live="polite">
+<div class="lead"><b id="x-rate"></b><span id="x-compare"></span></div>
+<div><b id="x-loans"></b><span>loans</span></div>
+<div><b id="x-dollars"></b><span>written off</span></div>
+<div><b id="x-average"></b><span>lost per failed loan</span></div>
+</div>
+<div class="views">
+<div><h3>State</h3><div id="v-state" class="tiles"></div></div>
+<div><h3>Industry</h3><div id="v-sector" class="bars"></div></div>
+<div><h3>Loan size</h3><div id="v-size" class="bars"></div><h3>Year approved</h3><div id="v-period" class="bars"></div></div>
+</div>
+<small>Every number is the share of finished loans that failed. Groups with fewer than 100 loans are grayed out because one or two failures would swing them. Industry is missing for about half the loans approved before 2001.</small>
+</section>

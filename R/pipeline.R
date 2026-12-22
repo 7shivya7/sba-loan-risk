@@ -2,7 +2,6 @@
 analyze_loans <- function(cleaned) {
   loans  <- cleaned$loans
   models <- fit_models(loans)
-  coded  <- filter(loans, year >= 2001, sector != "unknown")   # industry is rarely recorded before 2001
 
   list(
     excluded     = cleaned$excluded,
@@ -10,8 +9,7 @@ analyze_loans <- function(cleaned) {
     by_year      = failure_summary(loans, year),
     by_size      = failure_summary(loans, size) |> add_shares(),
     by_size_year = failure_summary(loans, size, year),
-    by_sector    = failure_summary(coded, sector) |> filter(loans >= 5000),
-    by_state     = failure_summary(loans, state) |> filter(!is.na(state)),
+    explorer     = explorer_cells(loans),
     by_term      = loans |>
       filter(between(term, min(STANDARD_TERMS), max(STANDARD_TERMS))) |>
       failure_summary(term_band = term_band(term)),
@@ -24,7 +22,9 @@ analyze_loans <- function(cleaned) {
     coefficients = models$coefficients,
     train_loans  = models$train_loans,
     test_overall = models$test |> summarise(loans = n(), expected = mean(risk), actual = mean(failed)),
-    risk_groups  = risk_groups(models$test)
+    risk_groups  = risk_groups(models$test),
+    review       = review_strategies(models$test),
+    test_written_off = sum(models$test$written_off)
   )
 }
 
@@ -37,7 +37,8 @@ check_results <- function(results, raw) {
     "years don't add up"               = sum(results$by_year$failures) == total$failures,
     "sizes don't add up"               = sum(results$by_size$written_off) == total$written_off,
     "a rate is outside 0-1"            = all(between(results$by_size_year$rate, 0, 1)),
-    "a state is missing from the map"  = setequal(results$by_state$state, tile_positions()$state),
+    "explorer cells don't add up"      = sum(results$explorer$cells$failures) == total$failures,
+    "a state is missing from the map"  = setequal(setdiff(results$explorer$labels$state, "Unknown"), tile_positions()$state),
     "a model did worse than guessing"  = all(results$auc > 0.5)
   )
   invisible(results)

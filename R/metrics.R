@@ -17,6 +17,25 @@ add_shares <- function(summary) {
   mutate(summary, loan_share = loans / sum(loans), dollar_share = written_off / sum(written_off))
 }
 
+#' Counts for every mix of period, size, industry and state, so the page can filter them.
+#' Text is stored once in `labels` and each row points to it by position, which keeps the page small.
+explorer_cells <- function(loans) {
+  cells <- loans |>
+    mutate(
+      period = cut(year, PERIOD_BREAKS, labels = PERIOD_LABELS),
+      sector = fct_relevel(factor(str_replace(sector, "unknown", "Not recorded")), "Not recorded", after = Inf),
+      state  = factor(replace_na(state, "Unknown"))
+    ) |>
+    failure_summary(period, size, sector, state)
+
+  dimensions <- select(cells, period, size, sector, state)
+  list(
+    labels = map(dimensions, levels),
+    cells  = c(map(dimensions, \(column) as.integer(column) - 1L),
+               list(loans = cells$loans, failures = cells$failures, written_off = cells$written_off))
+  )
+}
+
 #' Put a term into a standard length ("84") or the gap between two of them ("61-83").
 term_band <- function(term, standard = STANDARD_TERMS) {
   gaps   <- paste0(head(standard, -1) + 1, "-", tail(standard, -1) - 1)

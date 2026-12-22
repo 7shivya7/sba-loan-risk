@@ -89,19 +89,6 @@ chart_size_by_year <- function(by_size_year) {
                 y = list(autorange = "reversed", showgrid = FALSE))
 }
 
-chart_sectors <- function(by_sector) {
-  by_sector |>
-    mutate(sector = fct_reorder(sector, rate), color = if_else(rate == min(rate), GREEN, PINK)) |>
-    plot_ly(x = ~rate, y = ~sector) |>
-    add_segments(x = 0, xend = ~rate, yend = ~sector, line = list(color = "#c4cec9", width = 2), hoverinfo = "skip") |>
-    add_markers(marker = list(color = ~color, size = 12),
-                hovertemplate = ~paste0("<b>", sector, "</b><br>", percent(rate), " of ", commas(loans),
-                                        " loans failed<extra></extra>")) |>
-    add_text(text = ~paste0("   ", percent(rate)), textposition = "middle right", cliponaxis = FALSE, hoverinfo = "skip",
-             textfont = list(color = INK)) |>
-    style_chart(450, x = list(visible = FALSE, range = c(0, 0.41)), y = list(showgrid = FALSE))
-}
-
 # Where each state sits on a tile map: one string per row, two letters per tile
 TILE_ROWS <- c(
   "AK..................ME",
@@ -123,22 +110,17 @@ tile_positions <- function(rows = TILE_ROWS) {
     filter(state != "..")
 }
 
-#' Full state name for a two-letter code.
-state_label <- function(code) c(set_names(state.name, state.abb), DC = "Washington, DC")[code]
-
-chart_states <- function(by_state) {
-  tiles  <- inner_join(tile_positions(), by_state, by = "state")
-  labels <- pmap(tiles, \(state, col, row, rate, ...) {
-    note(col, row, paste0("<b>", state, "</b><br>", percent(rate)),
-         font = list(size = 12, color = if_else(rate > 0.21, "#ffffff", INK)))
-  })
-  tiles |>
-    plot_ly(x = ~col, y = ~row, z = ~rate, type = "heatmap", colorscale = HEAT,
-            zmin = 0, zmax = 0.4, xgap = 3, ygap = 3, showscale = FALSE,
-            customdata = ~paste0("<b>", state_label(state), "</b><br>", percent(rate), " of ", commas(loans), " loans failed"),
-            hovertemplate = "%{customdata}<extra></extra>") |>
-    style_chart(450, x = list(visible = FALSE), y = list(visible = FALSE, autorange = "reversed"),
-                annotations = labels)
+#' How much of the money lost each way of picking loans would have caught.
+chart_review <- function(review) {
+  review |>
+    mutate(strategy = fct_reorder(strategy, dollar_share)) |>
+    plot_ly(x = ~dollar_share, y = ~strategy) |>
+    add_bars(marker = list(color = GREEN, cornerradius = 4), text = ~percent(dollar_share),
+             textposition = "outside", cliponaxis = FALSE, textfont = list(size = 17),
+             hovertemplate = ~paste0("<b>", strategy, "</b><br>", percent(dollar_share), " of dollars lost, ",
+                                     percent(failure_share), " of failures<extra></extra>")) |>
+    style_chart(270, x = list(visible = FALSE, range = c(0, 0.72)), y = list(showgrid = FALSE, ticksuffix = "  "),
+                bargap = 0.35)
 }
 
 chart_risk_groups <- function(groups) {

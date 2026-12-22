@@ -7,6 +7,12 @@ STUDY_YEARS <- c(1990, 2010)   # earlier years look incomplete, later loans had 
 TRAIN_YEARS <- c(2000, 2005)
 TEST_YEARS  <- c(2006, 2008)
 
+# Periods for the explorer. Industry is rarely recorded before 2001, so the first one ends there.
+PERIOD_BREAKS <- c(1989, 2000, 2005, 2008, 2010)
+PERIOD_LABELS <- c("1990-2000", "2001-2005", "2006-2008", "2009-2010")
+
+REVIEW_SHARE <- 0.2   # how many loans a lender has time to look at closely
+
 SIZE_BREAKS <- c(0, 25e3, 50e3, 100e3, 350e3, 1e6, Inf)
 SIZE_LABELS <- c("Up to $25K", "$25K-$50K", "$50K-$100K", "$100K-$350K", "$350K-$1M", "Over $1M")
 LARGE_LOAN  <- 350e3

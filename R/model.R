@@ -39,6 +39,26 @@ fit_models <- function(loans) {
   )
 }
 
+#' If a lender could only look closely at some of the loans, how much of the money lost
+#' would be in the ones it picked? Compares four ways of choosing them.
+review_strategies <- function(test, share = REVIEW_SHARE) {
+  priority <- list(
+    "Highest risk score"             = test$risk,
+    "Largest loans"                  = test$approved,
+    "Risk score x loan size"         = test$risk * test$approved,
+    "Random forest score x loan size" = test$risk_forest * test$approved
+  )
+  n_reviewed <- round(share * nrow(test))
+
+  imap(priority, \(score, strategy) {
+    picked <- rank(-score, ties.method = "first") <= n_reviewed
+    tibble(strategy,
+           failure_share = sum(test$failed[picked]) / sum(test$failed),
+           dollar_share  = sum(test$written_off[picked]) / sum(test$written_off))
+  }) |>
+    list_rbind()
+}
+
 #' Compare what the model expected with what happened, from the safest fifth to the riskiest.
 risk_groups <- function(test) {
   test |>

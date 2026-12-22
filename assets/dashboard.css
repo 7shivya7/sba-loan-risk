@@ -9,7 +9,7 @@ h3{font-size:20px;font-weight:800}
 p{margin:12px 0;max-width:62ch}
 small{display:block;font-size:14px;line-height:1.45;color:var(--muted)}
 a{color:inherit;text-underline-offset:3px}
-.hero,.band,.row,.notes{padding:clamp(28px,4.4vw,64px) max(clamp(20px,4vw,56px),calc((100vw - 1240px)/2))}
+.hero,.band,.row,.notes,.explorer{padding:clamp(28px,4.4vw,64px) max(clamp(20px,4vw,56px),calc((100vw - 1240px)/2))}
 .hero{background:var(--emerald);display:grid;grid-template-columns:1.05fr 1fr;gap:20px 56px;align-items:center}
 .hero p{font-size:18px}
 .kpis,.scores{display:flex;flex-wrap:wrap;gap:16px 32px;margin-top:28px}
@@ -38,9 +38,41 @@ select,input{display:block;width:100%;height:46px;margin-top:6px;padding:0 12px;
 .green-band{background:var(--emerald)}
 .advice{display:grid;grid-template-columns:repeat(3,1fr);gap:28px 48px}
 .notes{font-size:15px}.notes h2{font-size:24px}.notes li{max-width:90ch;margin-bottom:8px}.notes p{max-width:90ch}
+button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:0;background:none;padding:0}
+.explorer{background:#f1f5f3}
+.explorer-head{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 32px}
+.explorer-head h2{font-size:clamp(28px,3vw,40px)}.explorer-head p{grid-column:1/-1;margin:4px 0 0}
+.presets{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.presets button{height:44px;padding:0 16px;background:var(--pale);font-weight:600;font-size:15px}
+.filters{display:grid;grid-template-columns:repeat(4,1fr) auto;gap:14px;align-items:end;margin:24px 0}
+.filters label{color:var(--ink);font-weight:600}
+#reset{height:46px;padding:0 18px;background:var(--ink);color:#fff;font-weight:600;font-size:15px}
+.figures{display:grid;grid-template-columns:2.2fr 1fr 1fr 1fr;gap:16px 32px;align-items:end;padding:22px 0 26px}
+.figures b{display:block;font-size:34px;line-height:1.1;font-weight:850;letter-spacing:-.03em;white-space:nowrap}
+.figures .lead{display:flex;align-items:center;gap:18px}.figures .lead b{font-size:clamp(64px,7vw,88px);line-height:.95;min-width:1.75em}.figures .lead span{max-width:17ch;line-height:1.25}
+.views{display:grid;grid-template-columns:1.25fr 1.1fr .95fr;gap:24px 44px}
+.views h3{margin-bottom:12px}.bars+h3{margin-top:28px}
+.tiles{display:grid;grid-template-columns:repeat(11,1fr);grid-auto-rows:1fr;gap:3px}
+.tile{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;line-height:1.25;background:#dfe6e2}
+.tile.thin{color:var(--muted)}
+.bars{display:flex;flex-direction:column}
+.bar{display:grid;grid-template-columns:11.6em 1fr 2.6em;align-items:center;gap:10px;height:28px;font-size:14px;text-align:left}
+.name{white-space:nowrap}#v-size .bar,#v-period .bar{grid-template-columns:7.4em 1fr 2.6em}.track{height:14px}.track i{display:block;height:100%;background:var(--pink);border-radius:0 4px 4px 0;transition:width .25s}
+.value{font-variant-numeric:tabular-nums}
+.bar:hover{background:#dfe8e3}.bar.thin{color:#7d8a84}
+[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:0;z-index:1;font-weight:700}
+.bar[aria-pressed=true]{background:var(--ink);color:#fff;outline-width:2px}
+.explorer small{margin-top:26px;max-width:100ch}
+.review{display:grid;grid-template-columns:1fr 1.15fr;gap:32px 56px;align-items:center}
+@media(prefers-reduced-motion:reduce){.track i{transition:none}}
+@media(max-width:1080px){.views{grid-template-columns:1fr 1fr}.views>:first-child{grid-column:1/-1;max-width:560px}}
 @media(max-width:860px){
   .hero,.split,.pink-band,.advice{grid-template-columns:minmax(0,1fr)}
+  .review,.explorer-head{grid-template-columns:minmax(0,1fr)}
+  .filters{grid-template-columns:1fr 1fr}#reset{grid-column:1/-1}
+  .figures{grid-template-columns:1fr 1fr 1fr}.figures .lead{grid-column:1/-1}.figures{gap:16px 14px;align-items:start}.figures b{font-size:22px}
   .split{gap:48px}.row+.row{padding-top:12px}
   .estimator{margin:0 calc(-1*clamp(20px,4vw,56px));padding:32px clamp(20px,4vw,56px)}
 }
+@media(max-width:560px){.views{grid-template-columns:minmax(0,1fr)}.tile{font-size:11px}.tile span{font-size:10px}.bar{height:36px}}
 @media(max-width:420px){form{grid-template-columns:1fr}.answer{display:block}.answer p{margin-top:10px}}

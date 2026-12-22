@@ -5,10 +5,7 @@ needed  <- c("tidyverse", "scales", "ranger", "plotly", "rmarkdown", "knitr", "j
 missing <- setdiff(needed, rownames(installed.packages()))
 if (length(missing)) stop("Install these packages first: ", toString(missing))
 
-suppressPackageStartupMessages(library(tidyverse))
-for (file in c("config", "clean", "metrics", "model", "charts", "pipeline")) {
-  source(file.path("R", paste0(file, ".R")))
-}
+source("R/load.R")
 if (!l10n_info()[["UTF-8"]]) invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
 
 message("Cleaning loans")

@@ -19,8 +19,7 @@ r <- readRDS(RESULTS_FILE)
 
 rate_in   <- function(y) percent(r$by_year$rate[r$by_year$year == y])
 term_rate <- function(band) r$by_term$rate[r$by_term$term_band == band]
-sector    <- function(s) percent(r$by_sector$rate[r$by_sector$sector == s])
-state     <- function(s) percent(r$by_state$rate[r$by_state$state == s])
+caught    <- function(s) percent(r$review$dollar_share[r$review$strategy == s])
 score     <- function(model) sprintf("%.2f", r$auc[[model]])
 peak  <- slice_max(r$by_year, rate, n = 1)
 large <- filter(r$large_loans, large)
@@ -84,6 +83,11 @@ chart_size_by_year(r$by_size_year)
 :::
 :::
 
+```{r, results='asis'}
+# the {=html} fence stops pandoc from reformatting the markup
+cat("```{=html}\n", read_file("assets/explorer.html"), "\n```\n", sep = "")
+```
+
 ::: {.band .pink-band}
 ::: {.band-text}
 ## The best predictor was one I couldn't trust
@@ -113,28 +117,6 @@ chart_terms(r$by_term)
 
 ::: {.row .split}
 ::: {.panel}
-## Florida had the highest failure rate
-
-`r state("FL")` of Florida loans failed, against `r state("WY")` in Wyoming, the lowest.
-
-```{r}
-chart_states(r$by_state)
-```
-:::
-
-::: {.panel}
-## Health care was the safest large industry
-
-`r sector("Health care")` of health care loans failed, against `r sector("Real estate")` in real estate. Loans approved from 2001 on, when industry was recorded.
-
-```{r}
-chart_sectors(r$by_sector)
-```
-:::
-:::
-
-::: {.row .split}
-::: {.panel}
 ## The model ranked loans but missed the crash
 
 I trained it on `r TRAIN_YEARS[1]` to `r TRAIN_YEARS[2]` loans and tested it on `r TEST_YEARS[1]` to `r TEST_YEARS[2]`. It expected `r percent(r$test_overall$expected)` to fail, and `r percent(r$test_overall$actual)` did.
@@ -145,7 +127,7 @@ I trained it on `r TRAIN_YEARS[1]` to `r TRAIN_YEARS[2]` loans and tested it on 
 chart_risk_groups(r$risk_groups)
 ```
 
-I also tried a random forest. It scored `r score("forest")` against `r score("logistic")`, a small gain, so I kept the simpler model, where I can explain what each input does.
+The ranking is modest: an AUC of `r score("logistic")`, where 0.5 is guessing. A random forest reached `r score("forest")`.
 :::
 
 ::: {.panel .estimator}
@@ -166,13 +148,31 @@ I also tried a random forest. It scored `r score("forest")` against `r score("lo
 :::
 :::
 
+::: {.row .review}
+::: {.panel}
+## With time to review one loan in five, start with the big ones
+
+I ranked the `r TEST_YEARS[1]` to `r TEST_YEARS[2]` loans four ways and counted how much of the `r dollars(r$test_written_off)` lost sat in the top `r percent(REVIEW_SHARE)`.
+
+Sorting by risk score alone would have caught `r caught("Highest risk score")` of it, because the riskiest loans are small. Sorting by loan size caught `r caught("Largest loans")`, and multiplying size by my risk score barely moved that. The random forest got to `r caught("Random forest score x loan size")`, so it would be the one worth building on.
+:::
+
+::: {.panel}
+**Share of dollars lost that the review would have covered**
+
+```{r}
+chart_review(r$review)
+```
+:::
+:::
+
 ::: {.band .green-band}
 ## What I'd tell a lender
 
 ::: {.advice}
 <div><h3>Check when each column was filled in</h3><p>Ask the data owner if the loan term is the original or the latest value before it goes into any score.</p></div>
-<div><h3>Keep two watch lists</h3><p>Track small loans by how many fail and loans over $350K by dollars at risk. The model's safest fifth still held `r percent(safest$dollar_share)` of the money lost, because `r percent(safest$large_share)` of the large loans were in it.</p></div>
-<div><h3>Rank with the score, don't budget with it</h3><p>`r percent(riskiest$actual)` of the riskiest fifth failed against `r percent(safest$actual)` of the safest, so it helps decide what to review first. Set reserves with a bad-year rate as well.</p></div>
+<div><h3>Review by dollars, not by score</h3><p>Start with loans over $350K. They hold `r percent(large$dollar_share)` of the losses, and the model's safest fifth contained `r percent(safest$large_share)` of the ones in the test.</p></div>
+<div><h3>Budget for a bad year</h3><p>The model expected `r percent(r$test_overall$expected)` of loans to fail and `r percent(r$test_overall$actual)` did. Use a score to rank loans, and set reserves with a crash-year rate next to the normal one.</p></div>
 :::
 :::
 
@@ -185,15 +185,17 @@ I also tried a random forest. It scored `r score("forest")` against `r score("lo
 - The model learned from how 2000 to 2005 loans ended, and some of those endings came after 2006. A lender at the time would have known less.
 - These patterns show what goes along with failing, not what causes it.
 
-Data: [Should This Loan be Approved or Denied?](https://www.kaggle.com/datasets/mirbektoktogaraev/should-this-loan-be-approved-or-denied) on Kaggle, from Li, Mickel and Taylor, [Journal of Statistics Education, 2018](https://doi.org/10.1080/10691898.2018.1434342). Built in R with tidyverse, plotly and R Markdown.
+Data: [Should This Loan be Approved or Denied?](https://www.kaggle.com/datasets/mirbektoktogaraev/should-this-loan-be-approved-or-denied) on Kaggle, from Li, Mickel and Taylor, [Journal of Statistics Education, 2018](https://doi.org/10.1080/10691898.2018.1434342). Built by [shivya](https://github.com/7shivya7) in R with tidyverse, plotly and R Markdown.
 :::
 
 ```{r, results='asis'}
 # hand the fitted model to the page
 model_json <- jsonlite::toJSON(list(
-  coef = as.list(r$coefficients), sizes = SIZE_LABELS, sectors = sort(unique(as.character(r$by_sector$sector))),
+  coef = as.list(r$coefficients), sizes = SIZE_LABELS, sectors = setdiff(r$explorer$labels$sector, "Not recorded"),
   groups = select(r$risk_groups, min_risk, actual)
 ), auto_unbox = TRUE, digits = 8)
-cat('<script id="model" type="application/json">', model_json, "</script>\n<script>\n",
-    read_file("assets/estimator.js"), "</script>", sep = "")
+explorer_json <- jsonlite::toJSON(c(r$explorer, list(tiles = tile_positions())), digits = 0)
+cat('<script id="model" type="application/json">', model_json, "</script>\n",
+    '<script id="explorer-data" type="application/json">', explorer_json, "</script>\n",
+    "<script>\n", read_file("assets/estimator.js"), read_file("assets/explorer.js"), "</script>", sep = "")
 ```
