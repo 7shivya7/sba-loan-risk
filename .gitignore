@@ -1,0 +1,6 @@
+.Rproj.user
+.Rhistory
+.RData
+.DS_Store
+output/results.rds
+data-raw/*.csv

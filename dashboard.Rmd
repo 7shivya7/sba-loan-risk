@@ -1,0 +1,199 @@
+---
+pagetitle: "Small business loan risk"
+lang: en
+output:
+  html_document:
+    theme: null
+    highlight: null
+    mathjax: null
+    css: assets/dashboard.css
+    self_contained: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
+library(tidyverse)
+library(plotly)
+source("R/config.R"); source("R/charts.R")
+r <- readRDS(RESULTS_FILE)
+
+rate_in   <- function(y) percent(r$by_year$rate[r$by_year$year == y])
+term_rate <- function(band) r$by_term$rate[r$by_term$term_band == band]
+sector    <- function(s) percent(r$by_sector$rate[r$by_sector$sector == s])
+state     <- function(s) percent(r$by_state$rate[r$by_state$state == s])
+score     <- function(model) sprintf("%.2f", r$auc[[model]])
+peak  <- slice_max(r$by_year, rate, n = 1)
+large <- filter(r$large_loans, large)
+small <- filter(r$small_loans, small)
+safest <- r$risk_groups[1, ]; riskiest <- r$risk_groups[5, ]
+nineties <- r$by_size_year |> filter(year < 2000) |> group_by(size) |>
+  summarise(rate = sum(failures) / sum(loans))
+font <- base64enc::base64encode("assets/SchibstedGrotesk.woff2")
+```
+
+```{r, results='asis'}
+cat("<style>@font-face{font-family:'Schibsted Grotesk';font-weight:400 900;src:url(data:font/woff2;base64,",
+    font, ") format('woff2')}</style>", sep = "")
+```
+
+::: {.hero}
+::: {.hero-text}
+# Small loans fail more often. Large loans lose more money.
+
+I analyzed `r commas(r$overall$loans)` finished loans backed by the U.S. Small Business Administration, approved from `r STUDY_YEARS[1]` to `r STUDY_YEARS[2]`, to see which ones failed and what a lender could have seen coming.
+
+::: {.kpis}
+<div><b>`r percent(r$overall$rate)`</b> of loans failed</div>
+<div><b>`r dollars(r$overall$written_off)`</b> written off</div>
+<div><b>`r percent(large$dollar_share)`</b> of that from the `r percent(large$loan_share)` of loans over $350K</div>
+:::
+:::
+
+::: {.hero-chart}
+**Share of loans that failed, by year approved**
+
+```{r}
+chart_years(r$by_year)
+```
+:::
+:::
+
+::: {.row .split}
+::: {.panel}
+## How often they fail and what they cost are different lists
+
+Loans up to $50K are `r percent(small$loan_share)` of all loans but `r percent(small$dollar_share)` of the money lost.
+
+<p class="key"><span class="item"><span class="dot green"></span> Loans that failed</span> <span class="item"><span class="dot pink diamond"></span> Share of dollars written off</span></p>
+
+```{r}
+chart_sizes(r$by_size)
+```
+:::
+
+::: {.panel}
+## Small loans only became riskier in the 2000s
+
+In the 1990s, loans up to $25K failed `r percent(nineties$rate[1])` of the time, the same as loans of $350K to $1M.
+
+<p class="key"><span class="item"><span class="ramp"></span> 0% to 50% or more failed</span></p>
+
+```{r}
+chart_size_by_year(r$by_size_year)
+```
+:::
+:::
+
+::: {.band .pink-band}
+::: {.band-text}
+## The best predictor was one I couldn't trust
+
+`r percent(r$odd_terms$share[r$odd_terms$failed])` of failed loans have a term that isn't a whole number of years. For repaid loans it's `r percent(r$odd_terms$share[!r$odd_terms$failed])`.
+
+A 7-year loan failed `r scales::percent(term_rate("84"), 0.1)` of the time, while loans recorded as 61 to 83 months failed `r percent(term_rate("61-83"))` of the time. My reading is that the term was often changed after a loan got into trouble, so it gives away the ending. The data guide doesn't say either way, so I left it out of the model.
+
+::: {.scores}
+<div><b>`r score("with_term")`</b> model score with the term</div>
+<div><b>`r score("logistic")`</b> without it</div>
+:::
+
+<small>The score is AUC: 0.5 is guessing, 1 is perfect.</small>
+:::
+
+::: {.band-chart}
+**Loans that failed, by recorded term in months**
+
+<p class="key"><span class="item"><span class="dot green"></span> Standard length</span> <span class="item"><span class="dot pink"></span> In between</span></p>
+
+```{r}
+chart_terms(r$by_term)
+```
+:::
+:::
+
+::: {.row .split}
+::: {.panel}
+## Florida had the highest failure rate
+
+`r state("FL")` of Florida loans failed, against `r state("WY")` in Wyoming, the lowest.
+
+```{r}
+chart_states(r$by_state)
+```
+:::
+
+::: {.panel}
+## Health care was the safest large industry
+
+`r sector("Health care")` of health care loans failed, against `r sector("Real estate")` in real estate. Loans approved from 2001 on, when industry was recorded.
+
+```{r}
+chart_sectors(r$by_sector)
+```
+:::
+:::
+
+::: {.row .split}
+::: {.panel}
+## The model ranked loans but missed the crash
+
+I trained it on `r TRAIN_YEARS[1]` to `r TRAIN_YEARS[2]` loans and tested it on `r TEST_YEARS[1]` to `r TEST_YEARS[2]`. It expected `r percent(r$test_overall$expected)` to fail, and `r percent(r$test_overall$actual)` did.
+
+<p class="key"><span class="item"><span class="dot pink"></span> Actually failed</span> <span class="item"><span class="dot green"></span> Model expected</span></p>
+
+```{r}
+chart_risk_groups(r$risk_groups)
+```
+
+I also tried a random forest. It scored `r score("forest")` against `r score("logistic")`, a small gain, so I kept the simpler model, where I can explain what each input does.
+:::
+
+::: {.panel .estimator}
+## Try the model
+
+<form id="estimator">
+<label>Loan size <select id="size"></select></label>
+<label>Industry <select id="sector"></select></label>
+<label>Share guaranteed by the SBA <select id="guarantee"><option value="0.5">50%</option><option value="0.75" selected>75%</option><option value="0.85">85%</option></select></label>
+<label>Employees <input id="employees" type="number" min="0" max="500" value="5" inputmode="numeric"></label>
+<label>Business <select id="business"><option value="existing">Over 2 years old</option><option value="new">2 years old or less</option></select></label>
+<label>Franchise <select id="franchise"><option value="no">No</option><option value="yes">Yes</option></select></label>
+</form>
+
+<div class="answer" aria-live="polite"><b id="risk"></b><p id="context"></p></div>
+
+<small>Based on 2000 to 2005 approvals. It assumes a regular loan, not a credit line or the short-form LowDoc program. It shows a historical pattern and isn't lending advice.</small>
+:::
+:::
+
+::: {.band .green-band}
+## What I'd tell a lender
+
+::: {.advice}
+<div><h3>Check when each column was filled in</h3><p>Ask the data owner if the loan term is the original or the latest value before it goes into any score.</p></div>
+<div><h3>Keep two watch lists</h3><p>Track small loans by how many fail and loans over $350K by dollars at risk. The model's safest fifth still held `r percent(safest$dollar_share)` of the money lost, because `r percent(safest$large_share)` of the large loans were in it.</p></div>
+<div><h3>Rank with the score, don't budget with it</h3><p>`r percent(riskiest$actual)` of the riskiest fifth failed against `r percent(safest$actual)` of the safest, so it helps decide what to review first. Set reserves with a bad-year rate as well.</p></div>
+:::
+:::
+
+::: {.notes}
+## Data and limits
+
+- The file has `r commas(r$overall$loans + sum(r$excluded$loans))` loans. I left out `r r$excluded |> arrange(desc(loans)) |> mutate(text = paste(commas(loans), str_to_lower(str_replace(reason, "^No final outcome recorded", "with no final outcome")))) |> pull(text) |> str_flatten(", ", last = " and ")`. Records from before 1990 look incomplete, and few loans after 2010 had time to finish.
+- Only finished loans are included. Long loans from 2006 to 2008 that were still being paid are missing, so the peak is probably overstated.
+- "Failed" means charged off. `r commas(r$paid_with_loss)` loans are marked paid in full but show a loss. Counting them as failed moves the rate from `r scales::percent(r$overall$rate, 0.1)` to `r scales::percent(r$rate_if_those_failed, 0.1)`.
+- The model learned from how 2000 to 2005 loans ended, and some of those endings came after 2006. A lender at the time would have known less.
+- These patterns show what goes along with failing, not what causes it.
+
+Data: [Should This Loan be Approved or Denied?](https://www.kaggle.com/datasets/mirbektoktogaraev/should-this-loan-be-approved-or-denied) on Kaggle, from Li, Mickel and Taylor, [Journal of Statistics Education, 2018](https://doi.org/10.1080/10691898.2018.1434342). Built in R with tidyverse, plotly and R Markdown.
+:::
+
+```{r, results='asis'}
+# hand the fitted model to the page
+model_json <- jsonlite::toJSON(list(
+  coef = as.list(r$coefficients), sizes = SIZE_LABELS, sectors = sort(unique(as.character(r$by_sector$sector))),
+  groups = select(r$risk_groups, min_risk, actual)
+), auto_unbox = TRUE, digits = 8)
+cat('<script id="model" type="application/json">', model_json, "</script>\n<script>\n",
+    read_file("assets/estimator.js"), "</script>", sep = "")
+```
