@@ -16,7 +16,7 @@ test_that("explorer cells keep every loan, including unknown states and industri
   loans <- tibble(
     year = c(2000, 2001, 2007, 2007), size = factor("Up to $25K", SIZE_LABELS),
     sector = c("Retail", "unknown", "Retail", "Retail"), state = c("AZ", NA, "AZ", "AZ"),
-    failed = c(FALSE, FALSE, TRUE, FALSE), written_off = c(0, 0, 50, 0)
+    failed = c(FALSE, FALSE, TRUE, FALSE), written_off = c(0, 0, 50, 0), paid_out = 100
   )
   explorer <- explorer_cells(loans)
   expect_equal(sum(explorer$cells$loans), 4)

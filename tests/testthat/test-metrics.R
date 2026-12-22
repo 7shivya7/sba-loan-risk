@@ -1,5 +1,5 @@
 test_that("failure_summary counts loans, failures and dollars", {
-  loans <- tibble(size = c("a", "a", "b"), failed = c(TRUE, FALSE, TRUE), written_off = c(10, 0, 30))
+  loans <- tibble(size = c("a", "a", "b"), failed = c(TRUE, FALSE, TRUE), written_off = c(10, 0, 30), paid_out = 100)
   result <- add_shares(failure_summary(loans, size))
   expect_equal(result$rate, c(0.5, 1))
   expect_equal(result$dollar_share, c(0.25, 0.75))

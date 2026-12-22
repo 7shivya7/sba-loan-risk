@@ -25,6 +25,7 @@ peak  <- slice_max(r$by_year, rate, n = 1)
 large <- filter(r$large_loans, large)
 small <- filter(r$small_loans, small)
 safest <- r$risk_groups[1, ]; riskiest <- r$risk_groups[5, ]
+per_100 <- function(group) sprintf("%.2f", 100 * group$written_off / group$paid_out)
 nineties <- r$by_size_year |> filter(year < 2000) |> group_by(size) |>
   summarise(rate = sum(failures) / sum(loans))
 font <- base64enc::base64encode("assets/SchibstedGrotesk.woff2")
@@ -61,7 +62,7 @@ chart_years(r$by_year)
 ::: {.panel}
 ## How often they fail and what they cost are different lists
 
-Loans up to $50K are `r percent(small$loan_share)` of all loans but `r percent(small$dollar_share)` of the money lost.
+Loans up to $50K are `r percent(small$loan_share)` of all loans but `r percent(small$dollar_share)` of the money lost. For each $100 paid out, though, small loans still lose more: $`r per_100(small)` against $`r per_100(large)` for loans over $350K.
 
 <p class="key"><span class="item"><span class="dot green"></span> Loans that failed</span> <span class="item"><span class="dot pink diamond"></span> Share of dollars written off</span></p>
 
@@ -183,6 +184,7 @@ chart_review(r$review)
 - Only finished loans are included. Long loans from 2006 to 2008 that were still being paid are missing, so the peak is probably overstated.
 - "Failed" means charged off. `r commas(r$paid_with_loss)` loans are marked paid in full but show a loss. Counting them as failed moves the rate from `r scales::percent(r$overall$rate, 0.1)` to `r scales::percent(r$rate_if_those_failed, 0.1)`.
 - The model learned from how 2000 to 2005 loans ended, and some of those endings came after 2006. A lender at the time would have known less.
+- Reviewing a loan isn't the same as preventing its loss. The review comparison shows where the losses were, not how much a lender would have saved.
 - These patterns show what goes along with failing, not what causes it.
 
 Data: [Should This Loan be Approved or Denied?](https://www.kaggle.com/datasets/mirbektoktogaraev/should-this-loan-be-approved-or-denied) on Kaggle, from Li, Mickel and Taylor, [Journal of Statistics Education, 2018](https://doi.org/10.1080/10691898.2018.1434342). Built by [shivya](https://github.com/7shivya7) in R with tidyverse, plotly and R Markdown.

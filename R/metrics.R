@@ -7,6 +7,7 @@ failure_summary <- function(loans, ...) {
       loans       = n(),
       failures    = sum(failed),
       rate        = failures / loans,
+      paid_out    = sum(paid_out),
       written_off = sum(written_off),
       .groups     = "drop"
     )

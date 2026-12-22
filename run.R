@@ -18,6 +18,7 @@ check_results(results, raw)
 
 dir.create("output", showWarnings = FALSE)
 saveRDS(results, RESULTS_FILE)
+write_csv(key_results(results), "output/key_results.csv")
 
 message("Building the dashboard")
 rmarkdown::render("dashboard.Rmd", output_file = "dashboard.html", output_dir = "output",
