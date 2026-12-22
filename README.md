@@ -117,7 +117,7 @@ The data was published with Li, Mickel and Taylor, "Should This Loan be Approved
 - **The results: no, not for real decisions.** They describe SBA-backed loans approved from 1990 to 2010 that had already finished. They don't carry over to today's loans, other lenders or loans that were turned down, and the risk form isn't lending advice.
 - **The data: check first.** The article is open access under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), so credit its authors. I couldn't confirm a separate license for the data file, so check with the source before you republish it.
 - **The code: yes, with credit.** See below.
-- **The font:** [Schibsted Grotesk](https://fonts.google.com/specimen/Schibsted+Grotesk) is under the SIL Open Font License.
+- **The font:** [Schibsted Grotesk](https://fonts.google.com/specimen/Schibsted+Grotesk) is under the [SIL Open Font License](assets/SchibstedGrotesk-OFL.txt).
 
 ## Credit and citation
 

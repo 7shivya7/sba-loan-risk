@@ -1,0 +1,2 @@
+# The built dashboard is output, so GitHub should not count it as source code
+output/** linguist-generated
